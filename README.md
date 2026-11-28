@@ -46,6 +46,10 @@ Results are written to:
 - `results/metrics.json`
 - `results/model.json`
 
+## Reference
+
+The KDA recurrence follows the fine-grained diagonal gating and delta-rule update described in [Kimi Linear: An Expressive, Efficient Attention Architecture](https://arxiv.org/abs/2510.26692).
+
 ## Notes
 
 This is an experiment, not a claim that a tiny fixed random KDA feature extractor matches a fully end-to-end trained language model. For a stronger baseline, train the KDA projections end-to-end, compare against a majority-class and n-gram baseline, and report confidence intervals across multiple seeds.
