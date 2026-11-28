@@ -21,8 +21,8 @@ function configureProxy() {
   let proxy = inline ? inline.slice("--proxy=".length) : (index >= 0 ? args[index + 1] : undefined);
   proxy ||= process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
   if (!proxy) return;
-  if (/^\\d+$/.test(proxy)) proxy = `http://127.0.0.1:${proxy}`;
-  else if (!/^https?:\\/\\//i.test(proxy)) proxy = `http://${proxy}`;
+  if (/^[0-9]+$/.test(proxy)) proxy = `http://127.0.0.1:${proxy}`;
+  else if (!proxy.startsWith("http://") && !proxy.startsWith("https://")) proxy = `http://${proxy}`;
   setGlobalDispatcher(new ProxyAgent(proxy));
   console.log(`Using proxy: ${proxy}`);
 }
