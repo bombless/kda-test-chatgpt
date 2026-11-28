@@ -48,7 +48,7 @@ async function loadText() {
       const response = await fetch(url, { signal: AbortSignal.timeout(60000), redirect: "follow" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
-      if (text.length < 100000 || !text.toLowerCase().includes("shakespeare")) {
+      if (text.length < 100000 || text.trimStart().startsWith("<!DOCTYPE html")) {
         throw new Error(`Unexpected dataset content (${text.length} chars)`);
       }
       await fs.writeFile(local, text, "utf8");
