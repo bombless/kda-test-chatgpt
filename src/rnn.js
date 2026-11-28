@@ -12,7 +12,7 @@ export class DiagonalRnnLayer {
     const scale = Math.sqrt(2 / (vocabSize + dim));
     this.embedding = Array.from({ length: vocabSize }, () =>
       Float64Array.from({ length: dim }, () => rand() * scale));
-    this.inputA = Float64Array.from({ length: dim }, () => rand() / Math.sqrt(dim));
+    this.inputA = Float64Array.from({ length: dim }, () => rand() / Math.sqrt(dim)));
     this.inputB = Array.from({ length: dim }, () =>
       Float64Array.from({ length: dim }, () => rand() / Math.sqrt(dim));
     this.recurrent = Float64Array.from({ length: dim }, () => 0.35 + 0.25 * (rand() + 1) / 2);
