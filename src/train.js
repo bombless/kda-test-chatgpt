@@ -209,7 +209,13 @@ async function main() {
     config: { vocabSize: VOCAB_SIZE, actualVocabSize: vocab.length, latentDim: DIM, kdaLayers: 1, epochs: EPOCHS, trainRatio: TRAIN_RATIO, threshold: 0.5 },
     corpus: { tokenCount: tokens.length, trainExamples: train.labels.length, testExamples: test.labels.length },
     overall: report.overall,
-    perSymbol: report.perSymbol
+    perSymbol: report.perSymbol,
+    ablation: {
+      description: "KDA vs compute-matched diagonal Elman RNN; same data split, embedding dimension, vocabulary, epochs and readout.",
+      kda: report.overall,
+      diagonalRnn: rnnReport.overall,
+      perSymbol: { kda: report.perSymbol, diagonalRnn: rnnReport.perSymbol }
+    }
   };
   await fs.mkdir(OUT_DIR, { recursive: true });
   await fs.writeFile(path.join(OUT_DIR, "metrics.json"), JSON.stringify(result, null, 2));
@@ -221,6 +227,10 @@ async function main() {
   console.log("symbol  precision  recall     F1       support");
   for (const r of report.perSymbol) {
     console.log(`${r.symbol.padEnd(6)}  ${(r.precision * 100).toFixed(1).padStart(7)}%  ${(r.recall * 100).toFixed(1).padStart(7)}%  ${(r.f1 * 100).toFixed(1).padStart(7)}%  ${String(r.support).padStart(8)}`);
+  }
+  console.log("\n=== ABLATION: KDA vs DIAGONAL RNN ===");
+  for (const key of ["precision", "recall", "f1", "accuracy"]) {
+    console.log(`${key.padEnd(10)} KDA ${(report.overall[key] * 100).toFixed(2)}% | RNN ${(rnnReport.overall[key] * 100).toFixed(2)}%`);
   }
   console.log(`\nSaved results/metrics.json and results/model.json`);
   startServer({ port: PORT, result });
