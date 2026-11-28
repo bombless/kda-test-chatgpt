@@ -222,7 +222,8 @@ async function main() {
     console.log(`Training readout: ${spec.name}...`);
     const weights = trainHead(train.features, train.labels, DIM);
     const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
-    experiments[spec.key] = { name: spec.name, depth: spec.depth, ...report.overall, perSymbol: report.perSymbol };
+    const perLayerParams = spec.Layer === KdaLayer ? vocab.length * DIM + 4 * DIM * DIM + DIM : vocab.length * DIM + DIM * DIM + 3 * DIM;
+    experiments[spec.key] = { name: spec.name, depth: spec.depth, parameters: spec.depth * perLayerParams + DIM + 1, ...report.overall, perSymbol: report.perSymbol };
     modelWeights[spec.key] = [...weights];
   }
   const result = {
