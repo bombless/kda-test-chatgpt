@@ -30,10 +30,13 @@ The downloader tries Hugging Face mirrors first and then the original Karpathy G
 
 The experiment runs four configurations with the same vocabulary, latent dimension, chronological split, binary readout, optimizer, and epoch count:
 
-- **KDA**: the gated delta-rule matrix-state recurrence below.
-- **Diagonal RNN baseline**: a matrix-valued bank of diagonal Elman recurrences. Each token updates all `d × d` hidden-state cells using a recurrent retention term, a token-dependent input term, `tanh`, and a gated interpolation. This gives it `O(d²)` per-token state-update work, comparable in order to the KDA matrix-state update, while using a conventional recurrent hidden-state update rather than KDA's key/value delta correction.
+- **KDA (1 layer)**: the gated delta-rule matrix-state recurrence below.
+- **Diagonal RNN (1 layer)**: a matrix-valued bank of diagonal Elman recurrences. Each token updates all `d × d` hidden-state cells using a recurrent retention term, a token-dependent input term, `tanh`, and a gated interpolation. This gives it `O(d²)` per-token state-update work, comparable in order to the KDA matrix-state update, while using a conventional recurrent hidden-state update rather than KDA's key/value delta correction.
 
-- **KDA (2 layers)**: two KDA recurrent layers stacked sequentially; the first layer's output sequence is fed into the second.\n- **Diagonal RNN (2 layers)**: two diagonal Elman recurrent layers stacked in the same way.\n\nEach layer has its own seeded, fixed parameters. All four configurations train independent logistic readouts. The dashboard and `results/metrics.json` report all four test-set results side by side. The comparison isolates depth, though it is not parameter-matched: two-layer encoders have more fixed recurrent parameters and compute than one-layer encoders.
+- **KDA (2 layers)**: two KDA recurrent layers stacked sequentially; the first layer's output sequence is fed into the second.
+- **Diagonal RNN (2 layers)**: two diagonal Elman recurrent layers stacked in the same way.
+
+Each layer has its own seeded, fixed parameters. All four configurations train independent logistic readouts. The dashboard and `results/metrics.json` report all four test-set results side by side. The comparison isolates depth, though it is not parameter-matched: two-layer encoders have more fixed recurrent parameters and compute than one-layer encoders.
 
 The KDA recurrent layer uses the KDA gated delta-rule update:
 
