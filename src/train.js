@@ -201,7 +201,15 @@ async function main() {
   console.log("\nTraining binary readout (next token is punctuation?)...");
   const weights = trainHead(train.features, train.labels, DIM);
   const nextTokens = tokens.slice(split + 1);
-  const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);\n\n  console.log("\\nEncoding training split through compute-matched diagonal RNN...");\n  const rnnTrain = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, 0, split);\n  console.log("Encoding test split through diagonal RNN...");\n  const rnnTest = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, split, encode.length);\n  console.log("\\nTraining RNN binary readout...");\n  const rnnWeights = trainHead(rnnTrain.features, rnnTrain.labels, DIM);\n  const rnnReport = evaluate(rnnTest.features, rnnTest.labels, nextTokens, rnnWeights, vocab);
+  const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
+
+  console.log("\nEncoding training split through compute-matched diagonal RNN...");
+  const rnnTrain = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, 0, split);
+  console.log("Encoding test split through diagonal RNN...");
+  const rnnTest = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, split, encode.length);
+  console.log("\nTraining RNN binary readout...");
+  const rnnWeights = trainHead(rnnTrain.features, rnnTrain.labels, DIM);
+  const rnnReport = evaluate(rnnTest.features, rnnTest.labels, nextTokens, rnnWeights, vocab);
   const result = {
     generatedAt: new Date().toISOString(),
     dataset: "Tiny Shakespeare (Little Shakespeare)",
