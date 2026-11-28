@@ -43,7 +43,7 @@ export class KdaLayer {
   }
 
   step(tokenId) {
-    const x = this.embedding[tokenId] || this.embedding[0];
+    const x = typeof tokenId === "number" ? (this.embedding[tokenId] || this.embedding[0]) : tokenId;
     const q = this.project(x, this.Wq);
     const k = this.project(x, this.Wk);
     const v = this.project(x, this.Wv);
