@@ -3,11 +3,29 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { KdaLayer } from "./kda.js";
 import { startServer } from "./server.js";
+import { ProxyAgent, setGlobalDispatcher } from "undici";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "data");
 const OUT_DIR = path.join(ROOT, "results");
-const DATA_URL = "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt";
+const DATA_URLS = [
+  "https://huggingface.co/datasets/Trelis/tiny-shakespeare/resolve/main/input.txt",
+  "https://huggingface.co/datasets/SamPIngram/tinyshakespeare/resolve/main/input.txt",
+  "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
+];
+
+function configureProxy() {
+  const args = process.argv.slice(2);
+  const index = args.indexOf("--proxy");
+  const inline = args.find(arg => arg.startsWith("--proxy="));
+  let proxy = inline ? inline.slice("--proxy=".length) : (index >= 0 ? args[index + 1] : undefined);
+  proxy ||= process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
+  if (!proxy) return;
+  if (/^\\d+$/.test(proxy)) proxy = `http://127.0.0.1:${proxy}`;
+  else if (!/^https?:\\/\\//i.test(proxy)) proxy = `http://${proxy}`;
+  setGlobalDispatcher(new ProxyAgent(proxy));
+  console.log(`Using proxy: ${proxy}`);
+}
 const VOCAB_SIZE = 512;
 const DIM = 32;
 const TRAIN_RATIO = 0.90;
@@ -22,13 +40,27 @@ async function loadText() {
     const stat = await fs.stat(local);
     if (stat.size > 1000) return await fs.readFile(local, "utf8");
   } catch {}
-  console.log("Downloading Tiny Shakespeare dataset...");
-  const response = await fetch(DATA_URL, { signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`Dataset download failed: HTTP ${response.status}. Put the corpus at data/input.txt to run offline.`);
-  const text = await response.text();
-  if (text.length < 1000) throw new Error("Downloaded dataset is unexpectedly small.");
-  await fs.writeFile(local, text, "utf8");
-  return text;
+  console.log("Downloading Tiny Shakespeare dataset (trying mirrors)...");
+  const failures = [];
+  for (const url of DATA_URLS) {
+    try {
+      console.log(`  -> ${url}`);
+      const response = await fetch(url, { signal: AbortSignal.timeout(60000), redirect: "follow" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      if (text.length < 100000 || !text.toLowerCase().includes("shakespeare")) {
+        throw new Error(`Unexpected dataset content (${text.length} chars)`);
+      }
+      await fs.writeFile(local, text, "utf8");
+      console.log(`Downloaded ${text.length.toLocaleString()} characters.\\n`);
+      return text;
+    } catch (error) {
+      failures.push(`${url}: ${error.message}`);
+      console.warn(`     failed: ${error.message}`);
+    }
+  }
+  throw new Error("All Tiny Shakespeare mirrors failed:\\n" + failures.join("\\n") +
+    "\\nYou can also manually save input.txt under data/, or retry with --proxy 7897.");
 }
 
 function tokenize(text) {
@@ -172,7 +204,7 @@ async function main() {
   const result = {
     generatedAt: new Date().toISOString(),
     dataset: "Tiny Shakespeare (Little Shakespeare)",
-    source: DATA_URL,
+    source: "Tiny Shakespeare mirrors (Hugging Face / Karpathy GitHub)",
     config: { vocabSize: VOCAB_SIZE, actualVocabSize: vocab.length, latentDim: DIM, kdaLayers: 1, epochs: EPOCHS, trainRatio: TRAIN_RATIO, threshold: 0.5 },
     corpus: { tokenCount: tokens.length, trainExamples: train.labels.length, testExamples: test.labels.length },
     overall: report.overall,
