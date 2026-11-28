@@ -39,7 +39,12 @@ function buildVocabulary(tokens) {
   const counts = new Map();
   for (const token of tokens) counts.set(token, (counts.get(token) || 0) + 1);
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const vocab = ["<unk>", ...ranked.slice(0, VOCAB_SIZE - 1).map(([t]) => t)];
+  // Reserve vocabulary slots for every punctuation token before filling with frequent words.
+  const punctuation = ranked.filter(([t]) => PUNCT_RE.test(t));
+  const words = ranked.filter(([t]) => !PUNCT_RE.test(t));
+  const vocab = ["<unk>", ...punctuation, ...words]
+    .slice(0, VOCAB_SIZE)
+    .map((entry, i) => i === 0 ? entry : entry[0]);
   const ids = new Map(vocab.map((t, i) => [t, i]));
   return { vocab, ids, encode: tokens.map(t => ids.get(t) ?? 0) };
 }
