@@ -162,7 +162,7 @@ async function main() {
   for (const seed of seeds) {
     console.log(`[seed ${seed}] KDA encoder + readout`);
     const train = makeFeatures(new KdaLayer(vocab.length, DIM, seed), encode, tokens, 0, split);
-    const test = makeFeatures(new KdaLayer(vocab.length, DIM, seed), encode, tokens, split, encode.length);
+    const test = makeFeatures(new KdaLayer(vocab.length, DIM, seed), encode, tokens, split - 1, encode.length);
     const kdaWeights = trainHead(train.features, train.labels, DIM);
     const kda = evaluate(test.features, test.labels, test.nextTokens, kdaWeights, vocab);
 
@@ -197,7 +197,7 @@ async function main() {
     source: "Tiny Shakespeare mirrors (Hugging Face / Karpathy GitHub)",
     config: { vocabSize: VOCAB_SIZE, actualVocabSize: vocab.length, latentDim: DIM, kdaLayers: 1, epochs: EPOCHS,
       trainRatio: TRAIN_RATIO, threshold: 0.5, seeds, trainableEncoder: false, split: "chronological", sd: "sample" },
-    corpus: { tokenCount: tokens.length, trainExamples: split, testExamples: encode.length - split - 1, testPositiveRate: positiveRate },
+    corpus: { tokenCount: tokens.length, trainExamples: split - 1, testExamples: encode.length - split, testPositiveRate: positiveRate },
     overall: { precision: kdaSummary.precision.mean, recall: kdaSummary.recall.mean, f1: kdaSummary.f1.mean, accuracy: kdaSummary.accuracy.mean },
     perSymbol: runs[0].kdaPerSymbol,
     experiment: { seeds, latentDim: DIM, trainableEncoder: false, split: "first 90% train / final 10% test; chronological" },
