@@ -10,6 +10,14 @@ Requires Node.js 20+ and network access on the first run. Install dependencies w
 npm start
 ```
 
+By default, the experiment runs seeds `1,2,3,4,5`. To choose a single seed or a custom set:
+
+```bash
+npm start -- --seed 42
+npm start -- --seeds 1,2,3,4,5,6,7,8,9,10
+npm start -- --seeds 1,2,3,4,5 --proxy 7897
+```
+
 The downloader tries Hugging Face mirrors first and then the original Karpathy GitHub URL. It downloads the corpus to `data/input.txt`, builds a 512-entry vocabulary, encodes train/test splits, runs the KDA recurrent layer, trains the binary readout, evaluates it, writes reports, and starts the server.
 
 - Dashboard: http://localhost:4173
@@ -51,8 +59,8 @@ The overall row reports binary punctuation-vs-non-punctuation precision, recall,
 Each punctuation row is a one-vs-rest diagnostic over examples whose next token is either that punctuation mark or a non-punctuation token. Other punctuation marks are excluded from that row. This makes per-symbol recall and precision meaningful without changing the requested binary output head into a punctuation multiclass model.
 
 Results are written to:
-- `results/metrics.json`
-- `results/model.json`
+- `results/metrics.json` (raw per-seed results, mean ± sample SD, paired KDA − RNN deltas, confusion matrices and majority baseline)
+- `results/model.json` (legacy single-run artifact; multi-seed runs currently write metrics only)
 
 ## Reference
 
@@ -61,3 +69,12 @@ The KDA recurrence follows the fine-grained diagonal gating and delta-rule updat
 ## Notes
 
 This is an experiment, not a claim that a tiny fixed random KDA feature extractor matches a fully end-to-end trained language model. For a stronger baseline, train the KDA projections end-to-end, compare against a majority-class and n-gram baseline, and report confidence intervals across multiple seeds.
+
+
+## Multi-seed protocol
+
+The default run uses five seeds. Each seed initializes both encoders from the same seed value, uses the same first-90%/last-10% chronological split, and trains a separate logistic readout for each encoder. The test recurrent state is warmed by the preceding training tokens so predictions at the test boundary retain their available left context; features for each prediction use no future tokens.
+
+The metrics JSON preserves each seed's raw KDA and Diagonal RNN scores, confusion counts (TP/FP/TN/FN), punctuation prevalence, threshold scans, and per-symbol diagnostics. The summary reports mean and **sample** standard deviation (n-1) for Precision, Recall, F1 and Accuracy, plus paired per-seed KDA-minus-RNN differences. A majority-class baseline is included.
+
+The encoder remains fixed and random; only the logistic readout is trained. The two recurrent updates are both O(d²), which is an asymptotic comparison rather than a claim of exact FLOP, parameter, memory-traffic, or runtime matching. Results should not be interpreted as evidence that end-to-end trained KDA outperforms RNN.

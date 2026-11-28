@@ -5,33 +5,42 @@ function page() {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KDA · Punctuation Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#090b10;--panel:#11151e;--line:#252c39;--muted:#8993a5;--text:#edf1f7;--accent:#b7f36b;--blue:#8ab4ff}
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151e;--line:#252c39;--muted:#8993a5;--text:#edf1f7;--accent:#b7f36b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#17202b 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
-main{max-width:1120px;margin:0 auto;padding:48px 24px 80px}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
-h1{font-size:clamp(32px,6vw,56px);letter-spacing:-.055em;line-height:1.04;margin:12px 0}p{color:var(--muted)}.sub{font-size:15px;margin:12px 0 30px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0}.card,.panel{background:linear-gradient(145deg,#151b26,#0f131b);border:1px solid var(--line);border-radius:14px;padding:18px}.metric-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em}.metric{font-size:30px;letter-spacing:-.04em;margin-top:7px;font-weight:650}.unit{color:var(--accent);font-size:12px}
-.panel{margin-top:16px;padding:22px}.panel h2{font-size:16px;margin:0 0 5px}.panel .hint{font-size:12px;margin:0 0 18px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line)}th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}td:first-child,th:first-child{text-align:left}td.symbol{font-family:ui-monospace,monospace;font-size:17px;color:var(--accent)}
-.bar{height:5px;background:#293241;border-radius:9px;overflow:hidden;min-width:65px}.bar span{display:block;height:100%;background:var(--accent)}
-.footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:22px}
-@media(max-width:700px){main{padding:30px 14px}.grid{grid-template-columns:repeat(2,1fr)}.panel{overflow-x:auto}table{min-width:620px}}
+main{max-width:1120px;margin:0 auto;padding:42px 22px 72px}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.04;margin:12px 0}.sub,p{color:var(--muted)}.sub{font-size:15px;margin:12px 0 26px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}.card,.panel{background:linear-gradient(145deg,#151b26,#0f131b);border:1px solid var(--line);border-radius:14px;padding:18px}.metric-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em}.metric{font-size:27px;letter-spacing:-.04em;margin-top:7px;font-weight:650}.unit{color:var(--accent);font-size:11px}
+.panel{margin-top:15px;padding:21px;overflow-x:auto}.panel h2{font-size:16px;margin:0 0 4px}.hint{font-size:12px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}td:first-child,th:first-child{text-align:left}.symbol{font-family:ui-monospace,monospace;color:var(--accent)}
+.footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:20px}.note{font-size:12px;line-height:1.6}
+@media(max-width:700px){main{padding:28px 13px}.grid{grid-template-columns:repeat(2,1fr)}}
 </style></head><body><main>
-<div class="eyebrow">Research notebook / 001</div><h1>KDA<span style="color:var(--accent)">.</span><br>Punctuation Lab</h1>
-<p class="sub">A single-layer Kimi Delta Attention experiment · Tiny Shakespeare · next-token punctuation detection</p>
+<div class="eyebrow">Research notebook / reproducible runs</div><h1>KDA<span style="color:var(--accent)">.</span><br>Punctuation Lab</h1>
+<p class="sub">Tiny Shakespeare · next-token punctuation detection · fixed random encoders</p>
 <div class="grid" id="summary"></div>
-<section class="panel"><h2>KDA vs RNN ablation</h2><p class="hint">Same task, data split and readout; only the recurrent state update differs.</p><table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th></tr></thead><tbody id="ablation"></tbody></table></section>
-<section class="panel"><h2>Per-punctuation performance</h2><p class="hint">One-vs-rest: the selected mark vs non-punctuation examples. Other punctuation marks are excluded.</p>
-<table><thead><tr><th>Token</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th><th>F1 score</th></tr></thead><tbody id="symbols"></tbody></table></section>
-<section class="panel"><h2>Experiment configuration</h2><p class="hint" id="config"></p><div class="footer"><span id="dataset"></span><span id="time"></span></div></section>
-<div class="footer"><span>TCP server · <code>GET /metrics</code></span><span>Generated by npm start</span></div>
+<section class="panel"><h2>KDA vs Diagonal RNN</h2><p class="hint">Mean ± sample SD across random seeds. Δ is paired KDA − RNN, in percentage points.</p>
+<table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th></tr></thead><tbody id="comparison"></tbody></table></section>
+<section class="panel"><h2>Per-seed results</h2><p class="hint">Raw test-set metrics; each seed uses the same chronological split for both encoders.</p>
+<table><thead><tr><th>Seed / model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th><th>TP</th><th>FP</th><th>TN</th><th>FN</th></tr></thead><tbody id="runs"></tbody></table></section>
+<section class="panel"><h2>Majority-class baseline</h2><p class="hint" id="baseline"></p></section>
+<section class="panel"><h2>Per-punctuation performance</h2><p class="hint">First seed; one-vs-rest diagnostic (selected mark vs non-punctuation; other punctuation excluded).</p>
+<table><thead><tr><th>Token</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody id="symbols"></tbody></table></section>
+<section class="panel"><h2>Experiment configuration</h2><p class="hint" id="config"></p><p class="note">Both encoders are fixed random feature extractors; only logistic readouts are trained. These results do not establish that an end-to-end trained KDA is superior. The recurrent state updates share O(d²) asymptotic work, not necessarily identical FLOPs, parameter counts, memory traffic, or runtime.</p><div class="footer"><span id="dataset"></span><span id="time"></span></div></section>
+<div class="footer"><span>HTTP · GET /metrics</span><span>Generated by npm start</span></div>
 </main><script>
 fetch('/metrics').then(r=>r.json()).then(d=>{
 const pct=x=>(x*100).toFixed(2)+'%';
-const cards=[['Precision',pct(d.overall.precision)],['Recall',pct(d.overall.recall)],['F1 score',pct(d.overall.f1)],['Accuracy',pct(d.overall.accuracy)]];
-document.querySelector('#summary').innerHTML=cards.map(([k,v])=>'<div class="card"><div class="metric-label">'+k+'</div><div class="metric">'+v+'</div><div class="unit">TEST SET</div></div>').join('');
-if(d.ablation){const rows=[['KDA',d.ablation.kda],['Diagonal RNN',d.ablation.diagonalRnn]];document.querySelector('#ablation').innerHTML=rows.map(([name,m])=>'<tr><td>'+name+'</td><td>'+pct(m.precision)+'</td><td>'+pct(m.recall)+'</td><td>'+pct(m.f1)+'</td><td>'+pct(m.accuracy)+'</td></tr>').join('');}\ndocument.querySelector('#symbols').innerHTML=d.perSymbol.map(x=>'<tr><td class="symbol">'+esc(x.symbol)+'</td><td>'+pct(x.precision)+'</td><td>'+pct(x.recall)+'</td><td>'+pct(x.f1)+'</td><td>'+x.support+'</td><td><div class="bar"><span style="width:'+(x.f1*100)+'%"></span></div></td></tr>').join('');
-document.querySelector('#config').textContent='KDA layers: '+d.config.kdaLayers+' · latent dimension: '+d.config.latentDim+' · vocabulary: '+d.config.actualVocabSize+'/'+d.config.vocabSize+' · epochs: '+d.config.epochs+' · threshold: '+d.config.threshold+' · train/test: '+d.config.trainRatio+'/'+(1-d.config.trainRatio).toFixed(2);
-document.querySelector('#dataset').textContent=d.dataset+' · '+d.corpus.tokenCount.toLocaleString()+' tokens';
+const stat=x=>pct(x.mean)+' ± '+pct(x.sd);
+const metrics=['precision','recall','f1','accuracy'];
+document.querySelector('#summary').innerHTML=metrics.map(k=>'<div class="card"><div class="metric-label">'+k+'</div><div class="metric">'+stat(d.summary.kda[k])+'</div><div class="unit">KDA · MEAN ± SD</div></div>').join('');
+const models=[['KDA',d.summary.kda],['Diagonal RNN',d.summary.diagonalRnn],['Paired Δ',d.summary.pairedDelta]];
+document.querySelector('#comparison').innerHTML=models.map(([name,m])=>'<tr><td>'+name+'</td>'+metrics.map(k=>'<td>'+(name==='Paired Δ'?((m[k].mean*100).toFixed(2)+' ± '+(m[k].sd*100).toFixed(2)+' pp'):stat(m[k]))+'</td>').join('')+'</tr>').join('');
+document.querySelector('#runs').innerHTML=d.runs.map(r=>[['KDA',r.kda],['RNN',r.diagonalRnn]].map(([name,m])=>'<tr><td>'+r.seed+' / '+name+'</td>'+metrics.map(k=>'<td>'+pct(m[k])+'</td>').join('')+'<td>'+m.tp+'</td><td>'+m.fp+'</td><td>'+m.tn+'</td><td>'+m.fn+'</td></tr>').join('')).join('');
+const b=d.baselines.majority;
+document.querySelector('#baseline').textContent='Always predict '+b.majorityClass+'. Test positive rate: '+pct(b.positiveRate)+'; negative rate: '+pct(b.negativeRate)+'; accuracy: '+pct(b.accuracy)+'.';
+document.querySelector('#symbols').innerHTML=d.perSymbol.map(x=>'<tr><td class="symbol">'+esc(x.symbol)+'</td><td>'+pct(x.precision)+'</td><td>'+pct(x.recall)+'</td><td>'+pct(x.f1)+'</td><td>'+x.support+'</td></tr>').join('');
+document.querySelector('#config').textContent='Seeds: '+d.config.seeds.join(', ')+' · n='+d.config.seeds.length+' · latent dim: '+d.config.latentDim+' · vocabulary: '+d.config.actualVocabSize+'/'+d.config.vocabSize+' · epochs: '+d.config.epochs+' · threshold: '+d.config.threshold+' · train/test: '+d.config.trainRatio+'/'+(1-d.config.trainRatio).toFixed(2)+' · SD: sample';
+document.querySelector('#dataset').textContent=d.dataset+' · '+d.corpus.tokenCount.toLocaleString()+' tokens · '+d.corpus.testExamples.toLocaleString()+' test examples';
 document.querySelector('#time').textContent='Completed '+new Date(d.generatedAt).toLocaleString();
 }).catch(e=>document.querySelector('#summary').textContent='Could not load metrics: '+e);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -42,20 +51,17 @@ export function startServer({ port, result }) {
   const server = http.createServer((req, res) => {
     if (req.url === "/metrics") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
-      res.end(JSON.stringify(result));
-      return;
+      res.end(JSON.stringify(result)); return;
     }
     if (req.url === "/" || req.url === "/index.html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(page());
-      return;
+      res.end(page()); return;
     }
     res.writeHead(404, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: "not_found", routes: ["/", "/metrics"] }));
   });
   server.listen(port, "0.0.0.0", () => {
-    console.log(`\nTCP/HTTP server listening on 0.0.0.0:${port}`);
-    console.log(`Dashboard: http://localhost:${port}`);
+    console.log(`\nDashboard: http://localhost:${port}`);
     console.log(`Metrics:   http://localhost:${port}/metrics\n`);
   });
 }
