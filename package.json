@@ -1,0 +1,13 @@
+{
+  "name": "kda-punctuation-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A single-layer Kimi Delta Attention experiment for next-token punctuation detection on Tiny Shakespeare.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/train.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
