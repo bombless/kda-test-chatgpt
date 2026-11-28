@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { KdaLayer } from "./kda.js";
+import { DiagonalRnnLayer } from "./rnn.js";
 import { startServer } from "./server.js";
 import { ProxyAgent, setGlobalDispatcher } from "undici";
 
@@ -200,7 +201,7 @@ async function main() {
   console.log("\nTraining binary readout (next token is punctuation?)...");
   const weights = trainHead(train.features, train.labels, DIM);
   const nextTokens = tokens.slice(split + 1);
-  const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
+  const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);\n\n  console.log("\\nEncoding training split through compute-matched diagonal RNN...");\n  const rnnTrain = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, 0, split);\n  console.log("Encoding test split through diagonal RNN...");\n  const rnnTest = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, split, encode.length);\n  console.log("\\nTraining RNN binary readout...");\n  const rnnWeights = trainHead(rnnTrain.features, rnnTrain.labels, DIM);\n  const rnnReport = evaluate(rnnTest.features, rnnTest.labels, nextTokens, rnnWeights, vocab);
   const result = {
     generatedAt: new Date().toISOString(),
     dataset: "Tiny Shakespeare (Little Shakespeare)",
@@ -212,7 +213,7 @@ async function main() {
   };
   await fs.mkdir(OUT_DIR, { recursive: true });
   await fs.writeFile(path.join(OUT_DIR, "metrics.json"), JSON.stringify(result, null, 2));
-  await fs.writeFile(path.join(OUT_DIR, "model.json"), JSON.stringify({ vocab, weights: [...weights], config: result.config }, null, 2));
+  await fs.writeFile(path.join(OUT_DIR, "model.json"), JSON.stringify({ vocab, weights: [...weights], rnnWeights: [...rnnWeights], config: result.config }, null, 2));
   console.log("\n=== TEST SET: BINARY PUNCTUATION DETECTION ===");
   for (const key of ["precision", "recall", "f1", "accuracy"]) console.log(`${key.padEnd(10)} ${(report.overall[key] * 100).toFixed(2)}%`);
   console.log(`support    ${report.overall.support}`);
