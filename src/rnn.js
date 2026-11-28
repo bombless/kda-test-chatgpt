@@ -25,7 +25,7 @@ export class DiagonalRnnLayer {
   }
 
   step(tokenId) {
-    const x = this.embedding[tokenId] || this.embedding[0];
+    const x = typeof tokenId === "number" ? (this.embedding[tokenId] || this.embedding[0]) : tokenId;
     const a = new Float64Array(this.dim);
     for (let i = 0; i < this.dim; i++) {
       let sum = 0;
