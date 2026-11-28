@@ -4,16 +4,17 @@ A small, reproducible experiment on **Tiny Shakespeare** (often called Little Sh
 
 ## Run
 
-Requires Node.js 20+ and network access on the first run.
+Requires Node.js 20+ and network access on the first run. Install dependencies with `npm install` after cloning (the proxy support uses Undici).
 
 ```bash
 npm start
 ```
 
-The command downloads the corpus to `data/input.txt`, builds a 512-entry vocabulary, encodes train/test splits, runs the KDA recurrent layer, trains the binary readout, evaluates it, writes reports, and starts the server.
+The downloader tries Hugging Face mirrors first and then the original Karpathy GitHub URL. It downloads the corpus to `data/input.txt`, builds a 512-entry vocabulary, encodes train/test splits, runs the KDA recurrent layer, trains the binary readout, evaluates it, writes reports, and starts the server.
 
 - Dashboard: http://localhost:4173
 - JSON metrics: http://localhost:4173/metrics
+- Use a local HTTP proxy (for example Clash): `npm start -- --proxy 7897` (also accepts `--proxy http://127.0.0.1:7897`)
 - Override port: `PORT=8080 npm start`
 - Offline: place the corpus at `data/input.txt` before running.
 
