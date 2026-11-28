@@ -222,8 +222,10 @@ async function main() {
     console.log(`Training readout: ${spec.name}...`);
     const weights = trainHead(train.features, train.labels, DIM);
     const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
-    const perLayerParams = spec.Layer === KdaLayer ? vocab.length * DIM + 4 * DIM * DIM + DIM : vocab.length * DIM + DIM * DIM + 3 * DIM;
-    experiments[spec.key] = { name: spec.name, depth: spec.depth, parameters: spec.depth * perLayerParams + DIM + 1, ...report.overall, perSymbol: report.perSymbol };
+    const recurrentParams = spec.Layer === KdaLayer ? 4 * DIM * DIM + DIM : DIM * DIM + 3 * DIM;
+    // The token embedding is used only by layer 1; upper layers consume vectors from below.
+    const parameterCount = vocab.length * DIM + spec.depth * recurrentParams + DIM + 1;
+    experiments[spec.key] = { name: spec.name, depth: spec.depth, parameters: parameterCount, ...report.overall, perSymbol: report.perSymbol };
     modelWeights[spec.key] = [...weights];
   }
   const result = {
