@@ -102,6 +102,18 @@ function layerTokenPlaceholder(ids, index) {
   return tokenById[ids[index]] ?? "";
 }
 
+// Stack recurrent layers; each layer consumes the previous layer's d-dimensional output.
+class StackedEncoder {
+  constructor(Layer, vocabSize, dim, depth) {
+    this.layers = Array.from({ length: depth }, (_, i) => new Layer(vocabSize, dim, 17 + i * 1009));
+  }
+  reset() { for (const layer of this.layers) layer.reset(); }
+  step(tokenId) {
+    let output = this.layers[0].step(tokenId);
+    for (let i = 1; i < this.layers.length; i++) output = this.layers[i].step(output);
+    return output;
+  }
+}
 function sigmoid(x) {
   if (x < -30) return 0;
   if (x > 30) return 1;
@@ -185,62 +197,53 @@ function evaluate(features, labels, nextTokens, w, vocab) {
 
 async function main() {
   console.log("\nKDA punctuation detection · Tiny Shakespeare");
-  console.log("Architecture: 1 KDA layer | d=32 | vocab=512 | binary sigmoid head\n");
+  console.log("Architecture comparison: KDA/RNN × 1/2 layers | d=32 | vocab=512 | binary sigmoid head\n");
   const raw = await loadText();
   const tokens = tokenize(raw);
   const { vocab, ids, encode } = buildVocabulary(tokens);
   tokenById = vocab;
   const split = Math.floor(encode.length * TRAIN_RATIO);
-  const trainLayer = new KdaLayer(vocab.length, DIM);
   console.log(`Corpus: ${tokens.length.toLocaleString()} tokens | vocab: ${vocab.length}/${VOCAB_SIZE} | train/test: ${split}/${encode.length - split}\n`);
-  console.log("Encoding training split through KDA...");
-  const train = makeFeatures(trainLayer, encode, 0, split);
-  console.log("Encoding test split through KDA...");
-  const testLayer = new KdaLayer(vocab.length, DIM);
-  const test = makeFeatures(testLayer, encode, split, encode.length);
-  console.log("\nTraining binary readout (next token is punctuation?)...");
-  const weights = trainHead(train.features, train.labels, DIM);
+  const specs = [
+    { key: "kda1", name: "KDA · 1 layer", Layer: KdaLayer, depth: 1 },
+    { key: "rnn1", name: "RNN · 1 layer", Layer: DiagonalRnnLayer, depth: 1 },
+    { key: "kda2", name: "KDA · 2 layers", Layer: KdaLayer, depth: 2 },
+    { key: "rnn2", name: "RNN · 2 layers", Layer: DiagonalRnnLayer, depth: 2 }
+  ];
   const nextTokens = tokens.slice(split + 1);
-  const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
-
-  console.log("\nEncoding training split through compute-matched diagonal RNN...");
-  const rnnTrain = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, 0, split);
-  console.log("Encoding test split through diagonal RNN...");
-  const rnnTest = makeFeatures(new DiagonalRnnLayer(vocab.length, DIM), encode, split, encode.length);
-  console.log("\nTraining RNN binary readout...");
-  const rnnWeights = trainHead(rnnTrain.features, rnnTrain.labels, DIM);
-  const rnnReport = evaluate(rnnTest.features, rnnTest.labels, nextTokens, rnnWeights, vocab);
+  const experiments = {};
+  const modelWeights = {};
+  for (const spec of specs) {
+    console.log(`\nEncoding train/test splits: ${spec.name}...`);
+    const trainEncoder = new StackedEncoder(spec.Layer, vocab.length, DIM, spec.depth);
+    const testEncoder = new StackedEncoder(spec.Layer, vocab.length, DIM, spec.depth);
+    const train = makeFeatures(trainEncoder, encode, 0, split);
+    const test = makeFeatures(testEncoder, encode, split, encode.length);
+    console.log(`Training readout: ${spec.name}...`);
+    const weights = trainHead(train.features, train.labels, DIM);
+    const report = evaluate(test.features, test.labels, nextTokens, weights, vocab);
+    experiments[spec.key] = { name: spec.name, depth: spec.depth, ...report.overall, perSymbol: report.perSymbol };
+    modelWeights[spec.key] = [...weights];
+  }
   const result = {
     generatedAt: new Date().toISOString(),
     dataset: "Tiny Shakespeare (Little Shakespeare)",
     source: "Tiny Shakespeare mirrors (Hugging Face / Karpathy GitHub)",
-    config: { vocabSize: VOCAB_SIZE, actualVocabSize: vocab.length, latentDim: DIM, kdaLayers: 1, epochs: EPOCHS, trainRatio: TRAIN_RATIO, threshold: 0.5 },
-    corpus: { tokenCount: tokens.length, trainExamples: train.labels.length, testExamples: test.labels.length },
-    overall: report.overall,
-    perSymbol: report.perSymbol,
-    ablation: {
-      description: "KDA vs compute-matched diagonal Elman RNN; same data split, embedding dimension, vocabulary, epochs and readout.",
-      kda: report.overall,
-      diagonalRnn: rnnReport.overall,
-      perSymbol: { kda: report.perSymbol, diagonalRnn: rnnReport.perSymbol }
-    }
+    config: { vocabSize: VOCAB_SIZE, actualVocabSize: vocab.length, latentDim: DIM, kdaLayers: 2, rnnLayers: 2, epochs: EPOCHS, trainRatio: TRAIN_RATIO, threshold: 0.5, experiments: 4 },
+    corpus: { tokenCount: tokens.length, trainExamples: split - 1, testExamples: encode.length - split - 1 },
+    overall: experiments.kda1,
+    perSymbol: experiments.kda1.perSymbol,
+    experiments
   };
   await fs.mkdir(OUT_DIR, { recursive: true });
   await fs.writeFile(path.join(OUT_DIR, "metrics.json"), JSON.stringify(result, null, 2));
-  await fs.writeFile(path.join(OUT_DIR, "model.json"), JSON.stringify({ vocab, weights: [...weights], rnnWeights: [...rnnWeights], config: result.config }, null, 2));
-  console.log("\n=== TEST SET: BINARY PUNCTUATION DETECTION ===");
-  for (const key of ["precision", "recall", "f1", "accuracy"]) console.log(`${key.padEnd(10)} ${(report.overall[key] * 100).toFixed(2)}%`);
-  console.log(`support    ${report.overall.support}`);
-  console.log("\n=== PER-PUNCTUATION ONE-VS-REST (mark vs non-punctuation) ===");
-  console.log("symbol  precision  recall     F1       support");
-  for (const r of report.perSymbol) {
-    console.log(`${r.symbol.padEnd(6)}  ${(r.precision * 100).toFixed(1).padStart(7)}%  ${(r.recall * 100).toFixed(1).padStart(7)}%  ${(r.f1 * 100).toFixed(1).padStart(7)}%  ${String(r.support).padStart(8)}`);
+  await fs.writeFile(path.join(OUT_DIR, "model.json"), JSON.stringify({ vocab, weights: modelWeights, config: result.config }, null, 2));
+  console.log("\n=== FOUR-WAY TEST SET COMPARISON ===");
+  for (const model of Object.values(experiments)) {
+    console.log(`\n${model.name}`);
+    for (const metric of ["precision", "recall", "f1", "accuracy"]) console.log(`${metric.padEnd(10)} ${(model[metric] * 100).toFixed(2)}%`);
   }
-  console.log("\n=== ABLATION: KDA vs DIAGONAL RNN ===");
-  for (const key of ["precision", "recall", "f1", "accuracy"]) {
-    console.log(`${key.padEnd(10)} KDA ${(report.overall[key] * 100).toFixed(2)}% | RNN ${(rnnReport.overall[key] * 100).toFixed(2)}%`);
-  }
-  console.log(`\nSaved results/metrics.json and results/model.json`);
+  console.log("\nSaved results/metrics.json and results/model.json");
   startServer({ port: PORT, result });
 }
 
