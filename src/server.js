@@ -17,9 +17,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 @media(max-width:700px){main{padding:30px 14px}.grid{grid-template-columns:repeat(2,1fr)}.panel{overflow-x:auto}table{min-width:620px}}
 </style></head><body><main>
 <div class="eyebrow">Research notebook / 001</div><h1>KDA<span style="color:var(--accent)">.</span><br>Punctuation Lab</h1>
-<p class="sub">A single-layer Kimi Delta Attention experiment · Tiny Shakespeare · next-token punctuation detection</p>
+<p class="sub">KDA / RNN depth ablation · Tiny Shakespeare · next-token punctuation detection</p>
 <div class="grid" id="summary"></div>
-<section class="panel"><h2>KDA vs RNN ablation</h2><p class="hint">Same task, data split and readout; only the recurrent state update differs.</p><table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th></tr></thead><tbody id="ablation"></tbody></table></section>
+<section class="panel"><h2>Four-way architecture ablation</h2><p class="hint">KDA and diagonal RNN, each at one and two recurrent layers; same task, data split and readout.</p><table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th></tr></thead><tbody id="ablation"></tbody></table></section>
 <section class="panel"><h2>Per-punctuation performance</h2><p class="hint">One-vs-rest: the selected mark vs non-punctuation examples. Other punctuation marks are excluded.</p>
 <table><thead><tr><th>Token</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th><th>F1 score</th></tr></thead><tbody id="symbols"></tbody></table></section>
 <section class="panel"><h2>Experiment configuration</h2><p class="hint" id="config"></p><div class="footer"><span id="dataset"></span><span id="time"></span></div></section>
@@ -29,8 +29,8 @@ fetch('/metrics').then(r=>r.json()).then(d=>{
 const pct=x=>(x*100).toFixed(2)+'%';
 const cards=[['Precision',pct(d.overall.precision)],['Recall',pct(d.overall.recall)],['F1 score',pct(d.overall.f1)],['Accuracy',pct(d.overall.accuracy)]];
 document.querySelector('#summary').innerHTML=cards.map(([k,v])=>'<div class="card"><div class="metric-label">'+k+'</div><div class="metric">'+v+'</div><div class="unit">TEST SET</div></div>').join('');
-if(d.ablation){const rows=[['KDA',d.ablation.kda],['Diagonal RNN',d.ablation.diagonalRnn]];document.querySelector('#ablation').innerHTML=rows.map(([name,m])=>'<tr><td>'+name+'</td><td>'+pct(m.precision)+'</td><td>'+pct(m.recall)+'</td><td>'+pct(m.f1)+'</td><td>'+pct(m.accuracy)+'</td></tr>').join('');}\ndocument.querySelector('#symbols').innerHTML=d.perSymbol.map(x=>'<tr><td class="symbol">'+esc(x.symbol)+'</td><td>'+pct(x.precision)+'</td><td>'+pct(x.recall)+'</td><td>'+pct(x.f1)+'</td><td>'+x.support+'</td><td><div class="bar"><span style="width:'+(x.f1*100)+'%"></span></div></td></tr>').join('');
-document.querySelector('#config').textContent='KDA layers: '+d.config.kdaLayers+' · latent dimension: '+d.config.latentDim+' · vocabulary: '+d.config.actualVocabSize+'/'+d.config.vocabSize+' · epochs: '+d.config.epochs+' · threshold: '+d.config.threshold+' · train/test: '+d.config.trainRatio+'/'+(1-d.config.trainRatio).toFixed(2);
+if(d.experiments){const rows=Object.values(d.experiments);document.querySelector('#ablation').innerHTML=rows.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+pct(m.precision)+'</td><td>'+pct(m.recall)+'</td><td>'+pct(m.f1)+'</td><td>'+pct(m.accuracy)+'</td></tr>').join('');}\ndocument.querySelector('#symbols').innerHTML=d.perSymbol.map(x=>'<tr><td class="symbol">'+esc(x.symbol)+'</td><td>'+pct(x.precision)+'</td><td>'+pct(x.recall)+'</td><td>'+pct(x.f1)+'</td><td>'+x.support+'</td><td><div class="bar"><span style="width:'+(x.f1*100)+'%"></span></div></td></tr>').join('');
+document.querySelector('#config').textContent='experiments: '+d.config.experiments+' · KDA/RNN depths: 1 vs 2 · latent dimension: '+d.config.latentDim+' · vocabulary: '+d.config.actualVocabSize+'/'+d.config.vocabSize+' · epochs: '+d.config.epochs+' · threshold: '+d.config.threshold+' · train/test: '+d.config.trainRatio+'/'+(1-d.config.trainRatio).toFixed(2);
 document.querySelector('#dataset').textContent=d.dataset+' · '+d.corpus.tokenCount.toLocaleString()+' tokens';
 document.querySelector('#time').textContent='Completed '+new Date(d.generatedAt).toLocaleString();
 }).catch(e=>document.querySelector('#summary').textContent='Could not load metrics: '+e);
