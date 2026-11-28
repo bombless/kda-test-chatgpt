@@ -172,7 +172,7 @@ async function main() {
     const rnnWeights = trainHead(rnnTrain.features, rnnTrain.labels, DIM);
     const diagonalRnn = evaluate(rnnTest.features, rnnTest.labels, rnnTest.nextTokens, rnnWeights, vocab);
     runs.push({ seed, kda: kda.overall, diagonalRnn: diagonalRnn.overall, kdaPerSymbol: kda.perSymbol, diagonalRnnPerSymbol: diagonalRnn.perSymbol,
-      kdaThresholds: kda.thresholds, diagonalRnnThresholds: rnn.thresholds });
+      kdaThresholds: kda.thresholds, diagonalRnnThresholds: diagonalRnn.thresholds });
     if (seed === seeds[0]) {
       runs[0].kdaPositiveRate = kda.positiveRate;
       runs[0].rnnPositiveRate = diagonalRnn.positiveRate;
