@@ -232,6 +232,10 @@ async function main() {
   for (const key of ["precision", "recall", "f1", "accuracy"]) {
     console.log(`${key.padEnd(10)} KDA ${(report.overall[key] * 100).toFixed(2)}% | RNN ${(rnnReport.overall[key] * 100).toFixed(2)}%`);
   }
+  console.log("\n=== ABLATION: KDA vs DIAGONAL RNN ===");
+  for (const key of ["precision", "recall", "f1", "accuracy"]) {
+    console.log(`${key.padEnd(10)} KDA ${(report.overall[key] * 100).toFixed(2)}% | RNN ${(rnnReport.overall[key] * 100).toFixed(2)}%`);
+  }
   console.log(`\nSaved results/metrics.json and results/model.json`);
   startServer({ port: PORT, result });
 }
