@@ -28,7 +28,14 @@ The downloader tries Hugging Face mirrors first and then the original Karpathy G
 - Readout: sigmoid logistic head trained with Adam and positive-class weighting
 - Threshold: 0.5
 
-The recurrent layer uses the KDA gated delta-rule update:
+The experiment now runs two recurrent encoders with the same vocabulary, latent dimension, chronological split, binary readout, optimizer, and epoch count:
+
+- **KDA**: the gated delta-rule matrix-state recurrence below.
+- **Diagonal RNN baseline**: a matrix-valued bank of diagonal Elman recurrences. Each token updates all `d × d` hidden-state cells using a recurrent retention term, a token-dependent input term, `tanh`, and a gated interpolation. This gives it `O(d²)` per-token state-update work, comparable in order to the KDA matrix-state update, while using a conventional recurrent hidden-state update rather than KDA's key/value delta correction.
+
+This is a compute-order-matched baseline, not an exact FLOP-matched or parameter-matched comparison; the two update rules have different constant factors. Both models use separately initialized fixed encoders and independently trained logistic readouts. The dashboard and `results/metrics.json` report the two test-set results side by side.
+
+The KDA recurrent layer uses the KDA gated delta-rule update:
 
 ```text
 S_t = (I - beta_t k_t k_t^T) Diag(alpha_t) S_(t-1) + beta_t k_t v_t^T
