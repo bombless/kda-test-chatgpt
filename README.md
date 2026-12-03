@@ -1,6 +1,6 @@
 # KDA Punctuation Lab
 
-A small, reproducible experiment on **Tiny Shakespeare** (often called Little Shakespeare): predict whether the next token is punctuation using one Kimi Delta Attention (KDA) layer and a binary classifier.
+A small, reproducible experiment on **Tiny Shakespeare** (often called Little Shakespeare): predict whether the next token is punctuation using Kimi Delta Attention (KDA) and diagonal RNN encoders at one and two layers, each with a binary classifier.
 
 ## Run
 
@@ -21,19 +21,22 @@ The downloader tries Hugging Face mirrors first and then the original Karpathy G
 ## Model
 
 - Vocabulary cap: 512 tokens (rare tokens map to `<unk>`)
-- KDA layers: 1
+- Recurrent depths: 1 and 2 layers for both KDA and diagonal RNN
 - Latent dimension: 32
 - Task: binary label for the next token, `is_punctuation(next_token)`
 - Split: first 90% train, final 10% test (chronological)
 - Readout: sigmoid logistic head trained with Adam and positive-class weighting
 - Threshold: 0.5
 
-The experiment now runs two recurrent encoders with the same vocabulary, latent dimension, chronological split, binary readout, optimizer, and epoch count:
+The experiment runs four configurations with the same vocabulary, latent dimension, chronological split, binary readout, optimizer, and epoch count:
 
-- **KDA**: the gated delta-rule matrix-state recurrence below.
-- **Diagonal RNN baseline**: a matrix-valued bank of diagonal Elman recurrences. Each token updates all `d × d` hidden-state cells using a recurrent retention term, a token-dependent input term, `tanh`, and a gated interpolation. This gives it `O(d²)` per-token state-update work, comparable in order to the KDA matrix-state update, while using a conventional recurrent hidden-state update rather than KDA's key/value delta correction.
+- **KDA (1 layer)**: the gated delta-rule matrix-state recurrence below.
+- **Diagonal RNN (1 layer)**: a matrix-valued bank of diagonal Elman recurrences. Each token updates all `d × d` hidden-state cells using a recurrent retention term, a token-dependent input term, `tanh`, and a gated interpolation. This gives it `O(d²)` per-token state-update work, comparable in order to the KDA matrix-state update, while using a conventional recurrent hidden-state update rather than KDA's key/value delta correction.
 
-This is a compute-order-matched baseline, not an exact FLOP-matched or parameter-matched comparison; the two update rules have different constant factors. Both models use separately initialized fixed encoders and independently trained logistic readouts. The dashboard and `results/metrics.json` report the two test-set results side by side.
+- **KDA (2 layers)**: two KDA recurrent layers stacked sequentially; the first layer's output sequence is fed into the second.
+- **Diagonal RNN (2 layers)**: two diagonal Elman recurrent layers stacked in the same way.
+
+Each layer has its own seeded, fixed parameters. All four configurations train independent logistic readouts. The dashboard and `results/metrics.json` report all four test-set results side by side. The comparison isolates depth, though it is not parameter-matched: two-layer encoders have more fixed recurrent parameters and compute than one-layer encoders.
 
 The KDA recurrent layer uses the KDA gated delta-rule update:
 
